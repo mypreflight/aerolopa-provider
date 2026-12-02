@@ -149,13 +149,10 @@ a list and sets `ambiguous`; choosing between them needs per-airframe knowledge 
 
 This project uses [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
-Both routes ship as one package with one version. Bump it in every pull request:
-
-```shell
-docker compose exec app npm version 2.1.0 --no-git-tag-version
-```
-
-`integrity` fails the build if the version is already taken, and the release workflow tags it when `main` moves.
+Both routes ship as one package with one version. The version lives in `package.json`, and pull requests set it. Title
+every PR as a [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/): `feat: …` raises the minor version,
+a `!` before the colon (`feat!: …`) the major version, and every other type (`fix`, `chore`, `docs`, …) the patch
+version. The `version` check commits the new version to the PR branch. The release workflow tags it when `main` moves.
 
 This project has configured continuous integration and continuous deployment pipelines. It uses GitHub Actions to
 automatically build, test and deploy the app to AWS. You can find the configuration in `.github/workflows` directory.
