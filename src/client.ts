@@ -1,14 +1,14 @@
 import { AerolopaUnavailableError, SeatMapNotFoundError, SeatMapUnreadableError } from "./errors";
 import { describeError, Logger } from "./logger";
 import { parseConfigurationIndex } from "./parser/configuration-index.parser";
-import { parseLayoutIndex } from "./parser/layout-index.parser";
-import { decodeRscPayload, extractSeatMapRecord } from "./parser/rsc-payload.parser";
+import { layoutSitemapPath, parseLayoutIndex } from "./parser/layout-index.parser";
+import { decodeRscPayload, extractSeatMapRecords } from "./parser/rsc-payload.parser";
 import {
   type AerolopaConfiguration,
   type AerolopaLayout,
   type AerolopaSeatMap,
   hasSeatGeometry,
-  isSeatMapOf,
+  seatMapRecordOf,
   transformSeatMap,
 } from "./types";
 
@@ -46,9 +46,12 @@ export class AerolopaClient {
 
   async getSeatMap(slug: string): Promise<AerolopaSeatMap> {
     return this.cached(`seat-map:${slug}`, async () => {
-      const record = extractSeatMapRecord(decodeRscPayload(await this.fetchSeatMapPayload(slug)));
+      const record = seatMapRecordOf(
+        extractSeatMapRecords(decodeRscPayload(await this.fetchSeatMapPayload(slug))),
+        slug,
+      );
 
-      if (!record || !isSeatMapOf(record, slug)) {
+      if (!record) {
         throw new SeatMapUnreadableError(slug);
       }
 
@@ -62,13 +65,13 @@ export class AerolopaClient {
 
   async listConfigurations(): Promise<AerolopaConfiguration[]> {
     return this.cached(CONFIGURATION_INDEX_KEY, async () =>
-      parseConfigurationIndex(await this.request(`${this.baseUrl}/sitemap.xml`, { Accept: "application/xml" })),
+      this.listedAtAll(parseConfigurationIndex(await this.fetchLayoutSitemap())),
     );
   }
 
   async listLayouts(): Promise<AerolopaLayout[]> {
     return this.cached(LAYOUT_INDEX_KEY, async () =>
-      parseLayoutIndex(await this.request(`${this.baseUrl}/sitemap.xml`, { Accept: "application/xml" })),
+      this.listedAtAll(parseLayoutIndex(await this.fetchLayoutSitemap())),
     );
   }
 
@@ -94,6 +97,25 @@ export class AerolopaClient {
     this.cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
 
     return value;
+  }
+
+  private async fetchLayoutSitemap(): Promise<string> {
+    const sitemap = await this.request(`${this.baseUrl}/sitemap.xml`, { Accept: "application/xml" });
+    const layoutsPath = layoutSitemapPath(sitemap);
+
+    return layoutsPath === null
+      ? sitemap
+      : this.request(`${this.baseUrl}${layoutsPath}`, { Accept: "application/xml" });
+  }
+
+  private listedAtAll<T>(entries: T[]): T[] {
+    if (entries.length === 0) {
+      this.logger.warn("AeroLOPA's sitemap listed no layouts.");
+
+      throw new AerolopaUnavailableError();
+    }
+
+    return entries;
   }
 
   private async fetchSeatMapPayload(slug: string): Promise<string> {

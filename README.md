@@ -125,7 +125,7 @@ IATA codes parsed out of it, and the trailing discriminator that separates sever
 
 ```json
 {
-  "count": 1601,
+  "count": 1808,
   "layouts": [
     { "id": "lh-32n", "airlineIata": "LH", "aircraftIata": "32N", "variant": null },
     { "id": "lo-7m8-1", "airlineIata": "LO", "aircraftIata": "7M8", "variant": "1" }
@@ -133,9 +133,18 @@ IATA codes parsed out of it, and the trailing discriminator that separates sever
 }
 ```
 
-The whole index comes from one sitemap read, so the call is cheap — around 115 kB and a single upstream request, cached
-for a day. Nothing richer is available at that price: aircraft names, cabins and seat counts live inside each layout's
-own payload, so reaching them means one request per layout and belongs in `/seatmap`.
+The whole index comes from AeroLOPA's sitemap, cached for a day. Since December 2026 `/sitemap.xml` is a sitemap index,
+so the function follows its `layouts-en.xml` entry: two requests and about 1.4 MB. A sitemap that lists pages is still
+read directly. An index with no layouts in it answers `502 AEROLOPA_UNAVAILABLE`, never an empty catalogue, because the
+API retires every layout the index leaves out. Nothing richer is available at that price: aircraft names, cabins and
+seat counts live inside each layout's own payload, so reaching them means one request per layout and belongs in
+`/seatmap`.
+
+A two-deck aircraft is listed one of two ways. Older ones as `<layout>-m` and `<layout>-u`, each deck on its own page.
+Newer ones as `<layout>` and `<layout>-u`, where the `<layout>` page carries the whole aircraft: its counts and cabins
+for both decks, the main deck's seats, and each deck again under `decks`. `/seatmap` answers such a page with its main
+deck alone, its own seats, counts, images and the cabins on its rows, so the API can add the decks up. AeroLOPA
+redirects the old `<layout>-m` to `<layout>`, and the function answers it the same way under the `-m` name.
 
 Errors answer `{ "error": { "code", "message", "status" } }` with a matching status: `400` bad arguments, `401` a
 missing or wrong secret, `404` unknown configuration or path, `502` AeroLOPA unreachable or unparseable, `500` anything

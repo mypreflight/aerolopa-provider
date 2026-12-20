@@ -4,6 +4,16 @@ const LOCATION_PATTERN = /<loc>([^<]+)<\/loc>/g;
 
 const LAYOUT_SLUG_PATTERN = /^([a-z0-9]{2})-([a-z0-9]{2,6})(?:-(.+))?$/;
 
+const LAYOUT_SITEMAP_PATTERN = /<loc>https?:\/\/[^/<]+(\/[^<]*\/layouts-en\.xml)<\/loc>/;
+
+export function layoutSitemapPath(sitemap: string): string | null {
+  if (!sitemap.includes("<sitemapindex")) {
+    return null;
+  }
+
+  return LAYOUT_SITEMAP_PATTERN.exec(sitemap)?.[1] ?? null;
+}
+
 export function parseLayoutIndex(sitemap: string): AerolopaLayout[] {
   const layouts: AerolopaLayout[] = [];
 

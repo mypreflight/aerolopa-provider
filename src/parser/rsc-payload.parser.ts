@@ -74,25 +74,32 @@ function findObjectEnd(payload: string, start: number): number {
   return -1;
 }
 
-export function extractSeatMapRecord(payload: string): AerolopaSeatMapApiInput | null {
-  const marker = payload.indexOf(SEAT_MAP_MARKER);
-  if (marker < 0) {
-    return null;
-  }
-
-  const start = findObjectStart(payload, marker);
-  if (start < 0) {
-    return null;
-  }
-
-  const end = findObjectEnd(payload, start);
-  if (end < 0) {
-    return null;
-  }
-
+function parseRecord(text: string): AerolopaSeatMapApiInput | null {
   try {
-    return JSON.parse(payload.slice(start, end + 1)) as AerolopaSeatMapApiInput;
+    return JSON.parse(text) as AerolopaSeatMapApiInput;
   } catch {
     return null;
   }
+}
+
+export function extractSeatMapRecords(payload: string): AerolopaSeatMapApiInput[] {
+  const records: AerolopaSeatMapApiInput[] = [];
+  const starts = new Set<number>();
+
+  for (
+    let marker = payload.indexOf(SEAT_MAP_MARKER);
+    marker >= 0;
+    marker = payload.indexOf(SEAT_MAP_MARKER, marker + 1)
+  ) {
+    const start = findObjectStart(payload, marker);
+    const end = start < 0 || starts.has(start) ? -1 : findObjectEnd(payload, start);
+    starts.add(start);
+
+    const record = end < 0 ? null : parseRecord(payload.slice(start, end + 1));
+    if (record !== null) {
+      records.push(record);
+    }
+  }
+
+  return records;
 }

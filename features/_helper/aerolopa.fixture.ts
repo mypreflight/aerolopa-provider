@@ -106,6 +106,15 @@ export function sitemapXml(slugs: string[]): string {
   ].join("\n");
 }
 
+export function sitemapIndexXml(paths: string[]): string {
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...paths.map((path) => `<sitemap><loc>https://www.aerolopa.com${path}</loc></sitemap>`),
+    "</sitemapindex>",
+  ].join("\n");
+}
+
 export function defaultSeats(): Record<string, unknown> {
   return {
     "01A": seat("01A", { rating: "green" }),
@@ -164,4 +173,51 @@ export function deckRecord(slug: string) {
   );
 
   return { aircraft_code, deck: "main", image_url_cdn, image_url_neutral_cdn, seat_counts, seats, svg_id: slug };
+}
+
+export function twoDeckRecord(slug: string) {
+  const mainSeats = {
+    "01A": publishedSeat("first"),
+    "30A": publishedSeat("economy"),
+    "31A": publishedSeat("economy"),
+  };
+  const upperSeats = { "81A": publishedSeat("business"), "81C": publishedSeat("business") };
+  const { seats, svg_url, seat_rects_url, ...record } = seatMapRecord(slug, mainSeats);
+
+  return {
+    ...record,
+    aircraft_type: "Boeing 747-830",
+    aircraft_type_displayed: "Boeing 747-8",
+    aircraft_manufacturer: "Boeing",
+    haul_type: "Long Haul",
+    is_dual_deck: true,
+    total_seats: 5,
+    seat_counts: { first: 1, business: 2, premium_economy: 0, economy: 2, total: 5 },
+    cabins: [
+      { cabin_type: "F", cabin_class: "First", num_seats: 1, rows: "1 to 3" },
+      { cabin_type: "Y", cabin_class: "Economy", num_seats: 2, rows: "16 to 20, 27 to 49" },
+      { cabin_type: "C", cabin_class: "Business", num_seats: 2, rows: "81 to 88" },
+    ],
+    decks: [
+      {
+        deck: "main",
+        aircraft_code: `${slug}-m`,
+        svg_id: `${slug}-m`,
+        seat_counts: { first: 1, business: 0, premium_economy: 0, economy: 2, total: 3 },
+        image_url_cdn: `https://cdn.example/${slug}-m.webp`,
+        image_url_neutral_cdn: `https://cdn.example/${slug}-m.neutral.webp`,
+        seats: mainSeats,
+      },
+      {
+        deck: "upper",
+        aircraft_code: `${slug}-u`,
+        svg_id: `${slug}-u`,
+        seat_counts: { first: 0, business: 2, premium_economy: 0, economy: 0, total: 2 },
+        image_url_cdn: `https://cdn.example/${slug}-u.webp`,
+        image_url_neutral_cdn: `https://cdn.example/${slug}-u.neutral.webp`,
+        seats: upperSeats,
+      },
+    ],
+    seats: mainSeats,
+  };
 }

@@ -52,6 +52,15 @@ export type AerolopaCabinApiInput = {
   product_tier?: string;
 };
 
+export type AerolopaDeckApiInput = {
+  deck: string;
+  aircraft_code: string;
+  seat_counts: Record<string, number>;
+  image_url_cdn?: string;
+  image_url_neutral_cdn?: string;
+  seats: Record<string, AerolopaSeatApiInput>;
+};
+
 export type AerolopaSeatMapApiInput = {
   aircraft_code: string;
   airline_iata: string;
@@ -71,6 +80,7 @@ export type AerolopaSeatMapApiInput = {
   image_url_neutral_cdn: string;
   svg_url?: string;
   seat_rects_url?: string;
+  decks?: AerolopaDeckApiInput[] | string;
   seats: Record<string, AerolopaSeatApiInput>;
 };
 
@@ -192,6 +202,81 @@ export function isSeatMapOf(input: AerolopaSeatMapApiInput, slug: string): boole
     typeof input.seats === "object" &&
     input.seats !== null
   );
+}
+
+const ROW_RANGE_PATTERN = /^(\d+)(?:\s*(?:to|-)\s*(\d+))?$/;
+
+function rowOf(designator: string): number | null {
+  const row = Number.parseInt(designator, 10);
+
+  return Number.isNaN(row) ? null : row;
+}
+
+function rowRangesOf(rows: string): [number, number][] | null {
+  const ranges: [number, number][] = [];
+
+  for (const part of rows.split(",")) {
+    const range = ROW_RANGE_PATTERN.exec(part.trim());
+    if (!range) {
+      return null;
+    }
+    ranges.push([Number(range[1]), Number(range[2] ?? range[1])]);
+  }
+
+  return ranges;
+}
+
+function isOnDeck(cabin: AerolopaCabinApiInput, rows: number[]): boolean {
+  const ranges = cabin.rows === undefined ? null : rowRangesOf(cabin.rows);
+
+  return ranges === null || rows.some((row) => ranges.some(([first, last]) => row >= first && row <= last));
+}
+
+function mainDeckOf(input: AerolopaSeatMapApiInput): AerolopaDeckApiInput | null {
+  if (!Array.isArray(input.decks)) {
+    return null;
+  }
+
+  return (
+    input.decks.find((deck) => deck.deck === "main" && typeof deck.seats === "object" && deck.seats !== null) ?? null
+  );
+}
+
+function narrowedToDeck(
+  input: AerolopaSeatMapApiInput,
+  deck: AerolopaDeckApiInput,
+  slug: string,
+): AerolopaSeatMapApiInput {
+  const designators = Object.keys(deck.seats);
+  const rows = designators.map(rowOf).filter((row) => row !== null);
+
+  return {
+    ...input,
+    aircraft_code: slug,
+    total_seats: designators.length,
+    seat_counts: deck.seat_counts,
+    cabins: (input.cabins ?? []).filter((cabin) => isOnDeck(cabin, rows)),
+    image_url_cdn: deck.image_url_cdn ?? input.image_url_cdn,
+    image_url_neutral_cdn: deck.image_url_neutral_cdn ?? input.image_url_neutral_cdn,
+    decks: undefined,
+    seats: deck.seats,
+  };
+}
+
+export function seatMapRecordOf(records: AerolopaSeatMapApiInput[], slug: string): AerolopaSeatMapApiInput | null {
+  for (const record of records) {
+    const mainDeck = mainDeckOf(record);
+    const candidate =
+      mainDeck !== null && (record.aircraft_code === slug || mainDeck.aircraft_code === slug)
+        ? narrowedToDeck(record, mainDeck, slug)
+        : record;
+
+    if (isSeatMapOf(candidate, slug)) {
+      return candidate;
+    }
+  }
+
+  return null;
 }
 
 export function hasSeatGeometry(input: AerolopaSeatMapApiInput): boolean {

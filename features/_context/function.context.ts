@@ -54,6 +54,12 @@ Then("every seat in the response should have no position", () => {
   }
 });
 
+Then("the seats in the response should be {string}", (designators: string) => {
+  const { seatMap } = body as { seatMap: { seats: { designator: string }[] } };
+
+  expect(seatMap.seats.map((seat) => seat.designator)).toEqual(designators.split(",").map((entry) => entry.trim()));
+});
+
 Then("I dump response", () => {
   console.log(JSON.stringify(body, null, 2));
 });

@@ -24,3 +24,20 @@ Feature: Reporting failures honestly
     And I request "/layouts"
     Then the response status should be 502
     And AeroLOPA should have been asked for the layout index 2 times
+
+  Scenario: A sitemap that lists no layouts answers bad gateway, never an empty catalogue
+    Given AeroLOPA's sitemap lists no layouts
+    When I request "/layouts"
+    And I request "/layouts"
+    Then the response status should be 502
+    And the response body should contain:
+      """
+      {
+        "error": {
+          "code": "AEROLOPA_UNAVAILABLE",
+          "message": "AeroLOPA is unavailable.",
+          "status": 502
+        }
+      }
+      """
+    And AeroLOPA should have been asked for the layout index 2 times
