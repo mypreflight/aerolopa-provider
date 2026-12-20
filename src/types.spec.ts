@@ -2,6 +2,7 @@ import {
   type AerolopaSeatApiInput,
   type AerolopaSeatMapApiInput,
   hasSeatGeometry,
+  isSeatMapOf,
   transformSeat,
   transformSeatMap,
 } from "./types";
@@ -124,22 +125,87 @@ describe("transformSeatMap", () => {
   });
 });
 
-describe("hasSeatGeometry", () => {
-  const positionless = Object.fromEntries(
-    Object.entries(seat).filter(([key]) => !["x", "y", "w", "h", "rot", "reverse"].includes(key)),
-  ) as unknown as AerolopaSeatApiInput;
+const published: AerolopaSeatApiInput = {
+  seat_product: null,
+  seat_product_name: null,
+  cabin: "economy",
+  blocked: false,
+  crew_rest: false,
+  bookable: true,
+};
 
+const noPosition = { x: null, y: null, width: null, height: null, rotation: null, reversed: null };
+
+describe("hasSeatGeometry", () => {
   it("accepts a seat map whose seats all have a position", () => {
     expect(hasSeatGeometry(seatMap)).toBe(true);
   });
 
   it("refuses a seat map whose seats have no position", () => {
-    expect(hasSeatGeometry({ ...seatMap, seats: { "30A": positionless } })).toBe(false);
+    expect(hasSeatGeometry({ ...seatMap, seats: { "30A": published } })).toBe(false);
   });
 
   it("refuses a seat map where one seat lacks a coordinate", () => {
     const seats = { "30A": seat, "30B": { ...seat, x: Number.NaN } };
 
     expect(hasSeatGeometry({ ...seatMap, seats })).toBe(false);
+  });
+});
+
+describe("seats published without a position", () => {
+  it("map onto a seat with no position, rating or colour", () => {
+    expect(transformSeat("30A", published)).toEqual({
+      designator: "30A",
+      ...noPosition,
+      cabin: "economy",
+      rating: null,
+      color: null,
+      bookable: true,
+      blocked: false,
+      crewRest: false,
+      windowStatus: null,
+      seatProduct: null,
+      comments: [],
+    });
+  });
+
+  it("leave every seat of the map without a position when one lacks it", () => {
+    const map = transformSeatMap({ ...seatMap, seats: { "30A": seat, "30B": published } });
+
+    expect(
+      map.seats.map(({ x, y, width, height, rotation, reversed }) => ({ x, y, width, height, rotation, reversed })),
+    ).toEqual([noPosition, noPosition]);
+    expect(map.seats[0].rating).toBe("yellow");
+  });
+
+  it("keep the drawing links AeroLOPA still publishes", () => {
+    const { svg_url, seat_rects_url, ...unlinked } = seatMap;
+
+    expect(transformSeatMap(unlinked).assets).toEqual({
+      image: "https://cdn.example/lh-32n.webp",
+      imageNeutral: "https://cdn.example/lh-32n.neutral.webp",
+      svg: null,
+      seatRects: null,
+    });
+  });
+});
+
+describe("isSeatMapOf", () => {
+  it("accepts the record of the configuration asked for", () => {
+    expect(isSeatMapOf(seatMap, "lh-32n")).toBe(true);
+  });
+
+  it("refuses the record of another configuration", () => {
+    expect(isSeatMapOf(seatMap, "lh-32q")).toBe(false);
+  });
+
+  it("refuses a deck's seats that come without the configuration", () => {
+    const deck = {
+      aircraft_code: "lh-74h-m",
+      seat_counts: seatMap.seat_counts,
+      seats: seatMap.seats,
+    } as unknown as AerolopaSeatMapApiInput;
+
+    expect(isSeatMapOf(deck, "lh-74h-m")).toBe(false);
   });
 });

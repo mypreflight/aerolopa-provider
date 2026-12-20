@@ -126,13 +126,42 @@ export function defaultSeats(): Record<string, unknown> {
   };
 }
 
-export function positionlessSeats(): Record<string, unknown> {
-  const geometry = ["x", "y", "w", "h", "rot", "reverse"];
+export function publishedSeat(cabin: string, overrides: Partial<{ blocked: boolean; crewRest: boolean }> = {}) {
+  return {
+    cabin,
+    seat_product: null,
+    seat_product_name: null,
+    lieflat: cabin === "business",
+    blocked: overrides.blocked ?? false,
+    crew_rest: overrides.crewRest ?? false,
+    bookable: !(overrides.blocked ?? false),
+  };
+}
 
-  return Object.fromEntries(
-    Object.entries(defaultSeats()).map(([designator, entry]) => [
-      designator,
-      Object.fromEntries(Object.entries(entry as object).filter(([key]) => !geometry.includes(key))),
-    ]),
+export function positionlessSeats(): Record<string, unknown> {
+  return {
+    "01A": publishedSeat("business"),
+    "01C": publishedSeat("business"),
+    "30A": publishedSeat("economy"),
+    "31A": publishedSeat("economy", { blocked: true, crewRest: true }),
+  };
+}
+
+export function positionlessSeatMapRecord(slug: string) {
+  const { svg_url, seat_rects_url, ...record } = seatMapRecord(slug, positionlessSeats());
+
+  return record;
+}
+
+export function partlyPositionedSeats(): Record<string, unknown> {
+  return { ...defaultSeats(), "30A": publishedSeat("economy") };
+}
+
+export function deckRecord(slug: string) {
+  const { aircraft_code, seat_counts, image_url_cdn, image_url_neutral_cdn, seats } = seatMapRecord(
+    slug,
+    defaultSeats(),
   );
+
+  return { aircraft_code, deck: "main", image_url_cdn, image_url_neutral_cdn, seat_counts, seats, svg_id: slug };
 }

@@ -127,7 +127,7 @@ describe("extractSeatMapRecord", () => {
 
     const record = extractSeatMapRecord(decoded);
 
-    expect(record?.seats["30A"].comments[0].comment).toBe('Bulkhead {row} — "tight" }{');
+    expect(record?.seats["30A"].comments?.[0].comment).toBe('Bulkhead {row} — "tight" }{');
   });
 
   it("returns null when the payload carries no seat map", () => {

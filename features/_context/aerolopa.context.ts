@@ -2,9 +2,11 @@ import { AfterAll, Before, Given, Then } from "@cucumber/cucumber";
 import expect from "expect";
 import { resetClient } from "../../src/lambda";
 import {
+  deckRecord,
   defaultSeats,
   htmlPayload,
-  positionlessSeats,
+  partlyPositionedSeats,
+  positionlessSeatMapRecord,
   rscPayload,
   seatMapRecord,
   sitemapXml,
@@ -39,7 +41,34 @@ Given("AeroLOPA serves the seat map {string} without seat positions", async (slu
   await stub({
     path: `/${slug}`,
     status: 200,
-    body: rscPayload(seatMapRecord(slug, positionlessSeats())),
+    body: rscPayload(positionlessSeatMapRecord(slug)),
+  });
+});
+
+Given("AeroLOPA serves the seat map {string} with one seat missing its position", async (slug: string) => {
+  await stub({
+    path: `/${slug}`,
+    status: 200,
+    body: rscPayload(seatMapRecord(slug, partlyPositionedSeats())),
+  });
+});
+
+Given(
+  "AeroLOPA serves the seat map of {string} when asked for {string}",
+  async (configuration: string, slug: string) => {
+    await stub({
+      path: `/${slug}`,
+      status: 200,
+      body: rscPayload(seatMapRecord(configuration, defaultSeats())),
+    });
+  },
+);
+
+Given("AeroLOPA serves only the main deck seats of {string}", async (slug: string) => {
+  await stub({
+    path: `/${slug}`,
+    status: 200,
+    body: rscPayload(deckRecord(slug)),
   });
 });
 

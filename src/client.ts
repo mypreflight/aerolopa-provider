@@ -8,6 +8,7 @@ import {
   type AerolopaLayout,
   type AerolopaSeatMap,
   hasSeatGeometry,
+  isSeatMapOf,
   transformSeatMap,
 } from "./types";
 
@@ -47,14 +48,12 @@ export class AerolopaClient {
     return this.cached(`seat-map:${slug}`, async () => {
       const record = extractSeatMapRecord(decodeRscPayload(await this.fetchSeatMapPayload(slug)));
 
-      if (!record) {
+      if (!record || !isSeatMapOf(record, slug)) {
         throw new SeatMapUnreadableError(slug);
       }
 
       if (!hasSeatGeometry(record)) {
-        this.logger.warn(`AeroLOPA sent seat map ${slug} with seats that have no position.`);
-
-        throw new SeatMapUnreadableError(slug);
+        this.logger.warn(`AeroLOPA sent seat map ${slug} without seat positions; passing its seats on without them.`);
       }
 
       return transformSeatMap(record);

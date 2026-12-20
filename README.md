@@ -16,10 +16,12 @@ experience, integrate with SimBrief and other tools. Check out our homepage at [
 **This module** is a serverless function with two routes that turn AeroLOPA cabin diagrams into data the platform can
 render:
 
-- extracts per-seat geometry, ratings and commentary for around 1600 cabin configurations,
+- extracts every seat with its cabin class for around 1600 cabin configurations, and its position, rating and
+  commentary where AeroLOPA still publishes them,
 - resolves an airline and aircraft type to the cabin configurations that match it,
 - lists every published layout by id, so the platform can populate a picker without reading a single seat map,
-- exposes the diagram assets — vector, raster and seat hit-boxes — alongside the seat data,
+- exposes the diagram assets AeroLOPA links — raster, and vector and seat hit-boxes where still linked — alongside the
+  seat data,
 - caches everything aggressively, since a configuration changes a few times a year at most.
 
 It exists as a separate service because AeroLOPA publishes no API for this data, so the extraction reads the site's

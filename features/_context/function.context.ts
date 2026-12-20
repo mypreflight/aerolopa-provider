@@ -41,6 +41,19 @@ Then("the response body should have the property {string}", (property: string) =
   expect(body).toHaveProperty(property);
 });
 
+Then("every seat in the response should have no position", () => {
+  const { seatMap } = body as { seatMap: { seats: Record<string, unknown>[] } };
+  const geometry = ["x", "y", "width", "height", "rotation", "reversed"];
+
+  expect(seatMap.seats.length).toBeGreaterThan(0);
+
+  for (const seat of seatMap.seats) {
+    for (const field of geometry) {
+      expect(seat[field]).toBeNull();
+    }
+  }
+});
+
 Then("I dump response", () => {
   console.log(JSON.stringify(body, null, 2));
 });

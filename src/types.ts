@@ -17,23 +17,23 @@ export type AerolopaSeatCommentApiInput = {
 };
 
 export type AerolopaSeatApiInput = {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  rot: number;
-  reverse: boolean;
-  rating: SeatRating | null;
-  color: string;
-  score: number | null;
-  comments: AerolopaSeatCommentApiInput[];
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+  rot?: number;
+  reverse?: boolean;
+  rating?: SeatRating | null;
+  color?: string;
+  score?: number | null;
+  comments?: AerolopaSeatCommentApiInput[];
   seat_product: string | null;
   seat_product_name: string | null;
   cabin: CabinClass;
   blocked: boolean;
   crew_rest: boolean;
   bookable: boolean;
-  window: {
+  window?: {
     status: WindowStatus;
     count: number;
     side: "left" | "right";
@@ -69,8 +69,8 @@ export type AerolopaSeatMapApiInput = {
   viewBox: { width: number; height: number };
   image_url_cdn: string;
   image_url_neutral_cdn: string;
-  svg_url: string;
-  seat_rects_url: string;
+  svg_url?: string;
+  seat_rects_url?: string;
   seats: Record<string, AerolopaSeatApiInput>;
 };
 
@@ -83,15 +83,15 @@ export type AerolopaSeatComment = {
 
 export type AerolopaSeat = {
   designator: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  rotation: number;
-  reversed: boolean;
+  x: number | null;
+  y: number | null;
+  width: number | null;
+  height: number | null;
+  rotation: number | null;
+  reversed: boolean | null;
   cabin: CabinClass;
   rating: SeatRating | null;
-  color: string;
+  color: string | null;
   bookable: boolean;
   blocked: boolean;
   crewRest: boolean;
@@ -114,8 +114,8 @@ export type AerolopaCabin = {
 export type AerolopaAssets = {
   image: string;
   imageNeutral: string;
-  svg: string;
-  seatRects: string;
+  svg: string | null;
+  seatRects: string | null;
 };
 
 export type AerolopaSeatMap = {
@@ -158,28 +158,53 @@ function transformComment(input: AerolopaSeatCommentApiInput): AerolopaSeatComme
   };
 }
 
-function isCoordinate(value: unknown): boolean {
+type SeatPosition = Pick<AerolopaSeat, "x" | "y" | "width" | "height" | "rotation" | "reversed">;
+
+const NO_POSITION: SeatPosition = { x: null, y: null, width: null, height: null, rotation: null, reversed: null };
+
+function isCoordinate(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-export function hasSeatGeometry(input: AerolopaSeatMapApiInput): boolean {
-  return Object.values(input.seats).every(
-    (seat) => [seat.x, seat.y, seat.w, seat.h, seat.rot].every(isCoordinate) && typeof seat.reverse === "boolean",
+function positionOf({ x, y, w, h, rot, reverse }: AerolopaSeatApiInput): SeatPosition {
+  if (
+    !isCoordinate(x) ||
+    !isCoordinate(y) ||
+    !isCoordinate(w) ||
+    !isCoordinate(h) ||
+    !isCoordinate(rot) ||
+    typeof reverse !== "boolean"
+  ) {
+    return NO_POSITION;
+  }
+
+  return { x, y, width: w, height: h, rotation: rot, reversed: reverse };
+}
+
+export function isSeatMapOf(input: AerolopaSeatMapApiInput, slug: string): boolean {
+  return (
+    input.aircraft_code === slug &&
+    typeof input.airline_iata === "string" &&
+    typeof input.iata_code === "string" &&
+    typeof input.aircraft_type === "string" &&
+    isCoordinate(input.viewBox?.width) &&
+    isCoordinate(input.viewBox?.height) &&
+    typeof input.seats === "object" &&
+    input.seats !== null
   );
+}
+
+export function hasSeatGeometry(input: AerolopaSeatMapApiInput): boolean {
+  return Object.values(input.seats).every((seat) => positionOf(seat) !== NO_POSITION);
 }
 
 export function transformSeat(designator: string, input: AerolopaSeatApiInput): AerolopaSeat {
   return {
     designator,
-    x: input.x,
-    y: input.y,
-    width: input.w,
-    height: input.h,
-    rotation: input.rot,
-    reversed: input.reverse,
+    ...positionOf(input),
     cabin: input.cabin,
-    rating: input.rating,
-    color: input.color,
+    rating: input.rating ?? null,
+    color: input.color ?? null,
     bookable: input.bookable,
     blocked: input.blocked,
     crewRest: input.crew_rest,
@@ -203,6 +228,8 @@ function transformCabin(input: AerolopaCabinApiInput): AerolopaCabin {
 }
 
 export function transformSeatMap(input: AerolopaSeatMapApiInput): AerolopaSeatMap {
+  const positioned = hasSeatGeometry(input);
+
   return {
     slug: input.aircraft_code,
     airlineIata: input.airline_iata,
@@ -220,9 +247,12 @@ export function transformSeatMap(input: AerolopaSeatMapApiInput): AerolopaSeatMa
     assets: {
       image: input.image_url_cdn,
       imageNeutral: input.image_url_neutral_cdn,
-      svg: input.svg_url,
-      seatRects: input.seat_rects_url,
+      svg: input.svg_url ?? null,
+      seatRects: input.seat_rects_url ?? null,
     },
-    seats: Object.entries(input.seats).map(([designator, seat]) => transformSeat(designator, seat)),
+    seats: Object.entries(input.seats).map(([designator, seat]) => ({
+      ...transformSeat(designator, seat),
+      ...(positioned ? {} : NO_POSITION),
+    })),
   };
 }
