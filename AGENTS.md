@@ -1,6 +1,6 @@
 # aerolopa-provider
 
-The seat map function: seat geometry, cabin configurations and the layout index from AeroLOPA, for the MyPreflight API.
+The seat map function: seats (with their geometry where AeroLOPA still publishes it), cabin configurations and the layout index from AeroLOPA, for the MyPreflight API.
 
 Last reviewed: 2026-11-10
 

@@ -48,8 +48,8 @@ Feature: Reporting failures honestly
       }
       """
 
-  Scenario: A seat map whose seats have no position answers bad gateway
-    Given AeroLOPA serves the seat map "lh-32n" without seat positions
+  Scenario: A page whose seats belong to another configuration answers bad gateway
+    Given AeroLOPA serves the seat map of "lh-32q" when asked for "lh-32n"
     When I request "/seatmap?slug=lh-32n"
     Then the response status should be 502
     And the response body should contain:
@@ -58,6 +58,21 @@ Feature: Reporting failures honestly
         "error": {
           "code": "SEAT_MAP_UNREADABLE",
           "message": "Seat map payload for configuration lh-32n could not be read.",
+          "status": 502
+        }
+      }
+      """
+
+  Scenario: A page that carries one deck's seats without the configuration answers bad gateway
+    Given AeroLOPA serves only the main deck seats of "lh-74h-m"
+    When I request "/seatmap?slug=lh-74h-m"
+    Then the response status should be 502
+    And the response body should contain:
+      """
+      {
+        "error": {
+          "code": "SEAT_MAP_UNREADABLE",
+          "message": "Seat map payload for configuration lh-74h-m could not be read.",
           "status": 502
         }
       }

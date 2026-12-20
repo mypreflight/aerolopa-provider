@@ -323,25 +323,43 @@
             ]
           },
           "x": {
-            "type": "number",
-            "description": "Left edge in canvas coordinates."
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Left edge in canvas coordinates. Null, like every other position field, when AeroLOPA published the seat map without seat positions: then every seat of the map has none."
           },
           "y": {
-            "type": "number",
-            "description": "Top edge in canvas coordinates."
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Top edge in canvas coordinates. Null when the map carries no seat positions."
           },
           "width": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "height": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "rotation": {
-            "type": "number",
+            "type": [
+              "number",
+              "null"
+            ],
             "description": "Degrees, clockwise positive."
           },
           "reversed": {
-            "type": "boolean",
+            "type": [
+              "boolean",
+              "null"
+            ],
             "description": "Seat faces rearward."
           },
           "cabin": {
@@ -367,7 +385,11 @@
             ]
           },
           "color": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null when AeroLOPA gave the seat no colour.",
             "examples": [
               "#f0c030"
             ]
@@ -493,12 +515,20 @@
             "format": "uri"
           },
           "svg": {
-            "type": "string",
-            "format": "uri"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "Null when AeroLOPA no longer links the drawing."
           },
           "seatRects": {
-            "type": "string",
-            "format": "uri"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "Null when AeroLOPA no longer links the seat rectangles."
           }
         }
       },

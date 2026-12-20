@@ -159,6 +159,117 @@ Feature: Fetching a seat map
       }
       """
 
+  Scenario: A seat map published without seat positions answers every seat without one
+    Given AeroLOPA serves the seat map "lh-32n" without seat positions
+    When I request "/seatmap?slug=lh-32n"
+    Then the response status should be 200
+    And the response body should contain:
+      """
+      {
+        "seatMap": {
+          "slug": "lh-32n",
+          "airlineIata": "LH",
+          "aircraftIata": "32N",
+          "aircraftType": "Airbus A320-271N",
+          "aircraftTypeDisplayed": "Airbus A320neo",
+          "manufacturer": "Airbus",
+          "haulType": "Short Haul",
+          "isDualDeck": false,
+          "totalSeats": 4,
+          "lastUpdated": "2025-08-23",
+          "seatCounts": "@any",
+          "canvas": { "width": 800, "height": 3970 },
+          "assets": {
+            "image": "@url",
+            "imageNeutral": "@url",
+            "svg": null,
+            "seatRects": null
+          },
+          "cabins": "@any",
+          "seats": [
+            {
+              "designator": "01A",
+              "x": null,
+              "y": null,
+              "width": null,
+              "height": null,
+              "rotation": null,
+              "reversed": null,
+              "cabin": "business",
+              "rating": null,
+              "color": null,
+              "bookable": true,
+              "blocked": false,
+              "crewRest": false,
+              "windowStatus": null,
+              "seatProduct": null,
+              "comments": []
+            },
+            {
+              "designator": "01C",
+              "x": null,
+              "y": null,
+              "width": null,
+              "height": null,
+              "rotation": null,
+              "reversed": null,
+              "cabin": "business",
+              "rating": null,
+              "color": null,
+              "bookable": true,
+              "blocked": false,
+              "crewRest": false,
+              "windowStatus": null,
+              "seatProduct": null,
+              "comments": []
+            },
+            {
+              "designator": "30A",
+              "x": null,
+              "y": null,
+              "width": null,
+              "height": null,
+              "rotation": null,
+              "reversed": null,
+              "cabin": "economy",
+              "rating": null,
+              "color": null,
+              "bookable": true,
+              "blocked": false,
+              "crewRest": false,
+              "windowStatus": null,
+              "seatProduct": null,
+              "comments": []
+            },
+            {
+              "designator": "31A",
+              "x": null,
+              "y": null,
+              "width": null,
+              "height": null,
+              "rotation": null,
+              "reversed": null,
+              "cabin": "economy",
+              "rating": null,
+              "color": null,
+              "bookable": false,
+              "blocked": true,
+              "crewRest": true,
+              "windowStatus": null,
+              "seatProduct": null,
+              "comments": []
+            }
+          ]
+        }
+      }
+      """
+
+  Scenario: A seat map with one seat missing its position answers no seat with one
+    Given AeroLOPA serves the seat map "lh-32n" with one seat missing its position
+    When I request "/seatmap?slug=lh-32n"
+    Then the response status should be 200
+    And every seat in the response should have no position
+
   Scenario: Falling back to the HTML payload when the RSC response carries no seats
     Given AeroLOPA serves the seat map "lh-32n" only as HTML
     When I request "/seatmap?slug=lh-32n"
