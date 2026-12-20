@@ -1,4 +1,4 @@
-import { decodeRscPayload, extractSeatMapRecord } from "./rsc-payload.parser";
+import { decodeRscPayload, extractSeatMapRecords } from "./rsc-payload.parser";
 
 const seatMapRecord = {
   aircraft_code: "lh-359",
@@ -99,25 +99,34 @@ describe("decodeRscPayload", () => {
   });
 });
 
-describe("extractSeatMapRecord", () => {
+describe("extractSeatMapRecords", () => {
   it("carves the seat map record out of a decoded payload", () => {
     const decoded = decodeRscPayload(asRscChunks(seatMapRecord, 7));
 
-    const record = extractSeatMapRecord(decoded);
+    const [record] = extractSeatMapRecords(decoded);
 
-    expect(record).not.toBeNull();
-    expect(record?.aircraft_code).toBe("lh-359");
-    expect(record?.viewBox).toEqual({ width: 800, height: 4521 });
-    expect(Object.keys(record?.seats ?? {})).toEqual(["01A", "30A"]);
+    expect(record.aircraft_code).toBe("lh-359");
+    expect(record.viewBox).toEqual({ width: 800, height: 4521 });
+    expect(Object.keys(record.seats)).toEqual(["01A", "30A"]);
   });
 
   it("carves correctly when sibling records precede the seat map", () => {
     const sibling = { aircraft_code: "lh-333", total_seats: 255 };
     const payload = `1:${JSON.stringify(sibling)}\n2:${JSON.stringify({ aircraft: seatMapRecord })}`;
 
-    const record = extractSeatMapRecord(payload);
+    const records = extractSeatMapRecords(payload);
 
-    expect(record?.aircraft_code).toBe("lh-359");
+    expect(records.map((record) => record.aircraft_code)).toEqual(["lh-359"]);
+  });
+
+  it("carves every record that carries seats, the ones nested in another included", () => {
+    const deck = { deck: "main", aircraft_code: "lh-74h-m", seats: seatMapRecord.seats };
+    const combined = { aircraft_code: "lh-74h", decks: [deck], seats: seatMapRecord.seats };
+    const payload = `2:${JSON.stringify({ aircraft: combined })}`;
+
+    const records = extractSeatMapRecords(payload);
+
+    expect(records.map((record) => record.aircraft_code)).toEqual(["lh-74h-m", "lh-74h"]);
   });
 
   it("is not confused by braces inside seat comments", () => {
@@ -125,18 +134,18 @@ describe("extractSeatMapRecord", () => {
     withBraces.seats["30A"].comments[0].comment = 'Bulkhead {row} — "tight" }{';
     const decoded = decodeRscPayload(asRscChunks(withBraces, 3));
 
-    const record = extractSeatMapRecord(decoded);
+    const [record] = extractSeatMapRecords(decoded);
 
-    expect(record?.seats["30A"].comments?.[0].comment).toBe('Bulkhead {row} — "tight" }{');
+    expect(record.seats["30A"].comments?.[0].comment).toBe('Bulkhead {row} — "tight" }{');
   });
 
-  it("returns null when the payload carries no seat map", () => {
-    expect(extractSeatMapRecord('2:["$","div",null,{}]')).toBeNull();
+  it("returns nothing when the payload carries no seat map", () => {
+    expect(extractSeatMapRecords('2:["$","div",null,{}]')).toEqual([]);
   });
 
-  it("returns null when the seat map record is truncated", () => {
+  it("returns nothing when the seat map record is truncated", () => {
     const decoded = decodeRscPayload(asRscChunks(seatMapRecord, 1));
 
-    expect(extractSeatMapRecord(decoded.slice(0, 400))).toBeNull();
+    expect(extractSeatMapRecords(decoded.slice(0, 400))).toEqual([]);
   });
 });

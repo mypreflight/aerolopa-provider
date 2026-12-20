@@ -5,6 +5,7 @@ type Expectation = {
   status: number;
   body: string;
   contentType?: string;
+  location?: string;
 };
 
 async function control(action: string, body: unknown, query = ""): Promise<Response> {
@@ -24,7 +25,10 @@ export async function expect(expectation: Expectation): Promise<void> {
     httpRequest: { method: "GET", path: expectation.path },
     httpResponse: {
       statusCode: expectation.status,
-      headers: { "Content-Type": [expectation.contentType ?? "text/x-component; charset=utf-8"] },
+      headers: {
+        "Content-Type": [expectation.contentType ?? "text/x-component; charset=utf-8"],
+        ...(expectation.location === undefined ? {} : { Location: [expectation.location] }),
+      },
       body: expectation.body,
     },
   });

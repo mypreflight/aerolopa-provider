@@ -3,6 +3,7 @@ import {
   type AerolopaSeatMapApiInput,
   hasSeatGeometry,
   isSeatMapOf,
+  seatMapRecordOf,
   transformSeat,
   transformSeatMap,
 } from "./types";
@@ -207,5 +208,88 @@ describe("isSeatMapOf", () => {
     } as unknown as AerolopaSeatMapApiInput;
 
     expect(isSeatMapOf(deck, "lh-74h-m")).toBe(false);
+  });
+});
+
+describe("seatMapRecordOf", () => {
+  const mainSeats = { "01A": { ...seat, cabin: "first" as const }, "30A": seat };
+  const upperSeats = { "81A": { ...seat, cabin: "business" as const } };
+  const combined: AerolopaSeatMapApiInput = {
+    ...seatMap,
+    aircraft_code: "lh-74h",
+    iata_code: "74H",
+    is_dual_deck: true,
+    total_seats: 3,
+    seat_counts: { first: 1, business: 1, economy: 1, total: 3 },
+    cabins: [
+      { cabin_type: "F", cabin_class: "First", num_seats: 1, rows: "1 to 3" },
+      { cabin_type: "Y", cabin_class: "Economy", num_seats: 1, rows: "16 to 20, 27 to 49" },
+      { cabin_type: "C", cabin_class: "Business", num_seats: 1, rows: "81 to 88" },
+      { cabin_type: "W", cabin_class: "Premium", num_seats: 0 },
+    ],
+    image_url_cdn: "https://cdn.example/lh-74h.webp",
+    decks: [
+      {
+        deck: "main",
+        aircraft_code: "lh-74h-m",
+        seat_counts: { first: 1, business: 0, economy: 1, total: 2 },
+        image_url_cdn: "https://cdn.example/lh-74h-m.webp",
+        image_url_neutral_cdn: "https://cdn.example/lh-74h-m.neutral.webp",
+        seats: mainSeats,
+      },
+      {
+        deck: "upper",
+        aircraft_code: "lh-74h-u",
+        seat_counts: { first: 0, business: 1, economy: 0, total: 1 },
+        seats: upperSeats,
+      },
+    ],
+    seats: mainSeats,
+  };
+  const [mainDeck, upperDeck] = combined.decks as NonNullable<Exclude<AerolopaSeatMapApiInput["decks"], string>>;
+  const deckOnly = { ...mainDeck } as unknown as AerolopaSeatMapApiInput;
+
+  it("takes the record of the configuration asked for, past records of others", () => {
+    const other = { ...seatMap, aircraft_code: "lh-32a" };
+
+    expect(seatMapRecordOf([other, seatMap], "lh-32n")).toBe(seatMap);
+  });
+
+  it("answers a page that carries both decks with its main deck alone", () => {
+    const record = seatMapRecordOf([deckOnly, combined], "lh-74h");
+
+    expect(record).toMatchObject({
+      aircraft_code: "lh-74h",
+      total_seats: 2,
+      seat_counts: { first: 1, business: 0, economy: 1, total: 2 },
+      image_url_cdn: "https://cdn.example/lh-74h-m.webp",
+      image_url_neutral_cdn: "https://cdn.example/lh-74h-m.neutral.webp",
+      viewBox: { width: 800, height: 3970 },
+      seats: mainSeats,
+    });
+    expect(record?.cabins.map((cabin) => cabin.cabin_type)).toEqual(["F", "Y", "W"]);
+    expect(record?.decks).toBeUndefined();
+  });
+
+  it("answers the main deck under its own code when AeroLOPA serves it on the aircraft's page", () => {
+    const record = seatMapRecordOf([deckOnly, combined], "lh-74h-m");
+
+    expect(record).toMatchObject({ aircraft_code: "lh-74h-m", total_seats: 2, seats: mainSeats });
+  });
+
+  it("never answers the upper deck from the aircraft's page, whose canvas is the main deck's", () => {
+    const upperOnly = { ...upperDeck } as unknown as AerolopaSeatMapApiInput;
+
+    expect(seatMapRecordOf([deckOnly, upperOnly, combined], "lh-74h-u")).toBeNull();
+  });
+
+  it("answers nothing for a deck's seats that come without the configuration", () => {
+    expect(seatMapRecordOf([deckOnly], "lh-74h-m")).toBeNull();
+  });
+
+  it("keeps a single-deck page whole, decks left undefined by AeroLOPA", () => {
+    const single = { ...seatMap, decks: "$undefined" };
+
+    expect(seatMapRecordOf([single], "lh-32n")).toBe(single);
   });
 });

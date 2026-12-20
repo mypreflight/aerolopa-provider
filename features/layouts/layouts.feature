@@ -55,3 +55,22 @@ Feature: Listing the layout index
     And I request "/layouts"
     Then the response status should be 200
     And AeroLOPA should have been asked for the layout index 1 time
+
+  Scenario: Layouts are read from the layouts sitemap when AeroLOPA publishes a sitemap index
+    Given AeroLOPA lists the layouts "lh-74h, lh-74h-u, kl-738" in a sitemap index
+    When I request "/layouts"
+    And I request "/layouts"
+    Then the response status should be 200
+    And the response body should contain:
+      """
+      {
+        "count": 3,
+        "layouts": [
+          { "id": "lh-74h", "airlineIata": "LH", "aircraftIata": "74H", "variant": null },
+          { "id": "lh-74h-u", "airlineIata": "LH", "aircraftIata": "74H", "variant": "u" },
+          { "id": "kl-738", "airlineIata": "KL", "aircraftIata": "738", "variant": null }
+        ]
+      }
+      """
+    And AeroLOPA should have been asked for the layout index 1 time
+    And AeroLOPA should have been asked for the layouts sitemap 1 time

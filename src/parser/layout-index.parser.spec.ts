@@ -1,4 +1,4 @@
-import { parseLayoutIndex } from "./layout-index.parser";
+import { layoutSitemapPath, parseLayoutIndex } from "./layout-index.parser";
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -84,5 +84,28 @@ describe("parseLayoutIndex", () => {
     );
 
     expect(layouts.map((entry) => entry.variant)).toEqual(["1", "2"]);
+  });
+});
+
+describe("layoutSitemapPath", () => {
+  it("finds the English layouts sitemap in a sitemap index", () => {
+    const index = `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<sitemap><loc>https://www.aerolopa.com/sitemaps/airlines-en.xml</loc></sitemap>
+<sitemap><loc>https://www.aerolopa.com/sitemaps/layouts-en.xml</loc></sitemap>
+<sitemap><loc>https://www.aerolopa.com/sitemaps/layouts-de.xml</loc></sitemap>
+</sitemapindex>`;
+
+    expect(layoutSitemapPath(index)).toBe("/sitemaps/layouts-en.xml");
+  });
+
+  it("finds nothing in a sitemap that lists pages", () => {
+    expect(layoutSitemapPath(sitemap)).toBeNull();
+  });
+
+  it("finds nothing in a sitemap index without a layouts sitemap", () => {
+    const index = `<sitemapindex><sitemap><loc>https://www.aerolopa.com/sitemaps/airlines-en.xml</loc></sitemap></sitemapindex>`;
+
+    expect(layoutSitemapPath(index)).toBeNull();
   });
 });
