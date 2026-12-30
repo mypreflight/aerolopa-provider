@@ -1,6 +1,6 @@
 {
   "name": "aerolopa-provider",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "private": true,
   "description": "AeroLOPA seat maps, cabin configurations and the layout index, served from one AWS Lambda Function URL",
   "author": "mypreflight",
